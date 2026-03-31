@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="materials">Materials - Workshop Inventory</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Cairo:wght@300;400;600;700&display=swap"
+        rel="stylesheet">
+    <script src="assets/i18n.js"></script>
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <main class="main-content">
+            <div id="top-header"></div>
+
+            <div class="prof-header">
+                <img src="assets/school_logo.png" alt="School Logo" class="prof-logo">
+                <hr class="prof-divider">
+            </div>
+            <header style="margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h1 data-i18n="materials">Materials Inventory</h1>
+                        <p style="color: var(--text-muted)" data-i18n="mat_subheader">Comprehensive registry of workshop
+                            assets</p>
+                    </div>
+                    <button class="btn" onclick="openModal()" data-i18n="add_material">+ Add New Material</button>
+                </div>
+            </header>
+
+            <!-- Search & Filter Bar -->
+            <div
+                style="background: white; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 2rem; display: flex; gap: 1.5rem; align-items: center; box-shadow: var(--shadow-sm);">
+                <!-- Search & Filter Controls -->
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; flex: 1;">
+                    <div style="position: relative; flex: 1; min-width: 250px;">
+                        <input type="text" id="matSearch" class="input" style="padding-left: 3rem;"
+                            data-i18n="search_materials" placeholder="Search by name or ID..." oninput="renderTable()">
+                        <i class="fas fa-search"
+                            style="position: absolute; left: 1.25rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); opacity: 0.5;"></i>
+                    </div>
+
+                    <select id="statusFilter" class="filter-select" onchange="renderTable()" style="min-width: 160px;">
+                        <option value="all" data-i18n="all_materials">All Materials</option>
+                        <option value="low" data-i18n="low_stock">Low Stock</option>
+                        <option value="out" data-i18n="out_of_stock">Out of Stock</option>
+                        <option value="ok" data-i18n="in_stock">In Stock</option>
+                    </select>
+
+                    <select id="categoryFilter" class="filter-select" onchange="renderTable()"
+                        style="min-width: 180px;">
+                        <option value="all" data-i18n="all_categories">All Categories</option>
+                        <option value="cat_basic_stationery" data-i18n="cat_basic_stationery">Basic Stationery</option>
+                        <option value="cat_cutting_gluing" data-i18n="cat_cutting_gluing">Cutting & Gluing</option>
+                        <option value="cat_arts_painting" data-i18n="cat_arts_painting">Arts & Painting</option>
+                        <option value="cat_handicrafts" data-i18n="cat_handicrafts">Handicrafts</option>
+                        <option value="cat_measurement" data-i18n="cat_measurement">Measurement Tools</option>
+                        <option value="cat_educational" data-i18n="cat_educational">Educational</option>
+                        <option value="cat_recycled" data-i18n="cat_recycled">Recycled Materials</option>
+                        <option value="cat_safety" data-i18n="cat_safety">Safety & Cleaning</option>
+                        <option value="cat_storage" data-i18n="cat_storage">Storage</option>
+                    </select>
+
+                    <!-- Feature: Low Stock Shortcut -->
+                    <button onclick="filterLowStock()" class="btn"
+                        style="background: #fff7ed; color: #c2410c; border: 1px solid #ffedd5;" title="Show Low Stock">
+                        ⚡ <span data-i18n="low_stock">Low Stock</span>
+                    </button>
+                </div>
+                <div style="display: flex; gap: 1rem; align-items: center;">
+                    <!-- Toggle View Buttons -->
+                    <div class="view-toggle"
+                        style="display: flex; gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 8px;">
+                        <button onclick="setViewMode('grid')" id="view-grid" class="view-btn active" title="Grid View">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <rect x="3" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="3" width="7" height="7"></rect>
+                                <rect x="3" y="14" width="7" height="7"></rect>
+                                <rect x="14" y="14" width="7" height="7"></rect>
+                            </svg>
+                        </button>
+                        <button onclick="setViewMode('list')" id="view-list" class="view-btn" title="List View">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <line x1="8" y1="6" x2="21" y2="6"></line>
+                                <line x1="8" y1="12" x2="21" y2="12"></line>
+                                <line x1="8" y1="18" x2="21" y2="18"></line>
+                                <circle cx="4" cy="6" r="1.5"></circle>
+                                <circle cx="4" cy="12" r="1.5"></circle>
+                                <circle cx="4" cy="18" r="1.5"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                    <span
+                        style="font-size: 0.875rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;"
+                        data-i18n="total_items">Items:</span>
+                    <span id="mat-total-count"
+                        style="font-size: 1.25rem; font-weight: 700; color: var(--primary);">0</span>
+                </div>
+            </div>
+
+            <!-- Visual Product Grid -->
+            <div class="product-grid" id="inventory-grid">
+                <!-- Cards injected here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div class="modal-overlay" id="materialModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle" data-i18n="add_material">Add Material</h2>
+                <button onclick="closeModal()"
+                    style="background:none; border:none; color: var(--text-muted); cursor:pointer">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <form id="materialForm" onsubmit="saveMaterial(event)">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label class="form-label" data-i18n="mat_info">Material Name</label>
+                    <input type="text" id="matName" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" data-i18n="classification">Category</label>
+                    <select id="matCategory" class="input" required>
+                        <option value="cat_basic_stationery" data-i18n="cat_basic_stationery">Basic Stationery</option>
+                        <option value="cat_cutting_gluing" data-i18n="cat_cutting_gluing">Cutting & Gluing</option>
+                        <option value="cat_arts_painting" data-i18n="cat_arts_painting">Arts & Painting</option>
+                        <option value="cat_handicrafts" data-i18n="cat_handicrafts">Handicrafts</option>
+                        <option value="cat_measurement" data-i18n="cat_measurement">Measurement & Tech</option>
+                        <option value="cat_educational" data-i18n="cat_educational">Educational</option>
+                        <option value="cat_recycled" data-i18n="cat_recycled">Recycled</option>
+                        <option value="cat_safety" data-i18n="cat_safety">Safety/Cleaning</option>
+                        <option value="cat_storage" data-i18n="cat_storage">Storage</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Material Image URL</label>
+                    <input type="url" id="matImage" class="input" placeholder="Paste Pinterest or image link here...">
+                </div>
+
+                <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" data-i18n="quantity">Quantity</label>
+                        <input type="number" id="matQty" class="input" required min="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" data-i18n="min_requirement">Min Stock</label>
+                        <input type="number" id="matMin" class="input" required min="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Unit</label>
+                    <select id="matUnit" class="input" required>
+                        <option value="unit_pcs" data-i18n="unit_pcs">Pcs</option>
+                        <option value="unit_box" data-i18n="unit_box">Box</option>
+                        <option value="unit_pack" data-i18n="unit_pack">Pack</option>
+                        <option value="unit_set" data-i18n="unit_set">Set</option>
+                        <option value="unit_reams" data-i18n="unit_reams">Reams</option>
+                        <option value="unit_sheets" data-i18n="unit_sheets">Sheets</option>
+                    </select>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" onclick="closeModal()" class="btn btn-secondary"
+                        data-i18n="cancel">Cancel</button>
+                    <button type="submit" class="btn" data-i18n="save_material">Save Material</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bulk Actions Bar -->
+    <div id="bulk-actions-bar" class="bulk-actions-bar">
+        <span style="font-weight: 700; font-size: 1.1rem;"><span id="bulk-count">0</span> Selected</span>
+        <button onclick="deleteSelected()" class="btn-delete" style="padding: 0.75rem 1.5rem;">
+            <i class="fas fa-trash"></i> Delete
+        </button>
+        <button onclick="toggleSelectionMode()" class="btn"
+            style="padding: 0.75rem 1.5rem; background: #f3f4f6; color: var(--text-main);">Cancel</button>
+    </div>
+
+    <!-- QR Modal Container -->
+    <div id="qrModal" class="modal-overlay"></div>
+
+    <script src="assets/app.js"></script>
+    <script>
+        let currentViewMode = 'grid';
+        let isSelectionMode = false;
+        let selectedItems = new Set();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSidebar('materials');
+            renderTopHeader();
+
+            // Redirect if not logged in
+            if (!localStorage.getItem('user')) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Summary Info
+            updateSummary();
+            renderTable();
+        });
+
+        function updateSummary() {
+            const count = State.inventory.length;
+            document.getElementById('mat-total-count').innerText = formatNumber(count);
+        }
+
+        function setViewMode(mode) {
+            currentViewMode = mode;
+            document.getElementById('view-grid').classList.toggle('active', mode === 'grid');
+            document.getElementById('view-list').classList.toggle('active', mode === 'list');
+            renderTable();
+        }
+
+        // Feature: Inventory Alerts shortcut
+        function filterLowStock() {
+            document.getElementById('statusFilter').value = 'low';
+            renderTable();
+        }
+
+        // Feature: Bulk Management
+        function toggleSelectionMode() {
+            isSelectionMode = !isSelectionMode;
+            selectedItems.clear();
+            document.getElementById('btn-select-mode').classList.toggle('active', isSelectionMode);
+            document.getElementById('bulk-actions-bar').classList.toggle('active', isSelectionMode && selectedItems.size > 0);
+            renderTable();
+        }
+
+        function toggleItemSelection(id) {
+            if (selectedItems.has(id)) {
+                selectedItems.delete(id);
+            } else {
+                selectedItems.add(id);
+            }
+            updateBulkBar();
+        }
+
+        function updateBulkBar() {
+            const bar = document.getElementById('bulk-actions-bar');
+            const count = document.getElementById('bulk-count');
+            bar.classList.toggle('active', selectedItems.size > 0);
+            count.innerText = selectedItems.size;
+        }
+
+        function deleteSelected() {
+            if (confirm(`Delete ${selectedItems.size} items?`)) {
+                State.inventory = State.inventory.filter(i => !selectedItems.has(i.id));
+                localStorage.setItem('app_inventory', JSON.stringify(State.inventory));
+                selectedItems.clear();
+                toggleSelectionMode(); // Exit selection mode
+                renderTable();
+                updateSummary();
+            }
+        }
+
+        function renderTable() {
+            const grid = document.getElementById('inventory-grid');
+            const searchTerm = document.getElementById('matSearch').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            grid.innerHTML = '';
+
+            // Set grid class based on view mode
+            grid.className = currentViewMode === 'list' ? 'product-list' : 'product-grid';
+
+            let filtered = State.inventory.filter(item => {
+                const name = (getTranslation(item.nameKey) || item.nameRaw || '').toLowerCase();
+                const id = item.id.toString().toLowerCase();
+                const matchesSearch = name.includes(searchTerm) || id.includes(searchTerm);
+
+                // Status filter
+                const status = getStatus(item.quantity, item.minStock);
+
+                // Allow 'low' filter to also show 'out' stock for better utility
+                if (statusFilter === 'low') {
+                    return (status.class === 'low' || status.class === 'out') && matchesSearch;
+                }
+
+                const matchesStatus = statusFilter === 'all' || status.class === statusFilter;
+
+                // Category filter
+                const matchesCategory = categoryFilter === 'all' || item.categoryKey === categoryFilter;
+
+                return matchesSearch && matchesStatus && matchesCategory;
+            });
+
+            // Sort: Out of stock first, then low stock, then in stock
+            filtered.sort((a, b) => {
+                const statusA = getStatus(a.quantity, a.minStock);
+                const statusB = getStatus(b.quantity, b.minStock);
+
+                const priority = { 'out': 1, 'low': 2, 'ok': 3 };
+                return priority[statusA.class] - priority[statusB.class];
+            });
+
+            document.getElementById('mat-total-count').innerText = formatNumber(filtered.length);
+
+            filtered.forEach(item => {
+                const status = getStatus(item.quantity, item.minStock);
+                const isOutOfStock = item.quantity === 0;
+                const materialName = item.nameRaw || getTranslation(item.nameKey);
+                const imageUrl = item.thumbnail || materialImages[item.id] || categoryThumbnails[item.categoryKey] || '';
+
+                // Render Checkbox for Bulk Mode
+                const checkboxHtml = isSelectionMode ? `
+                    <div style="position: absolute; top: 10px; right: 10px; z-index: 10;">
+                        <input type="checkbox" class="selection-checkbox" 
+                               ${selectedItems.has(item.id) ? 'checked' : ''} 
+                               onchange="toggleItemSelection('${item.id}')">
+                    </div>
+                ` : '';
+
+                if (currentViewMode === 'list') {
+                    // List View
+                    const row = document.createElement('div');
+                    row.className = 'list-row';
+                    row.style.position = 'relative'; // For checkbox positioning if needed
+                    row.innerHTML = `
+                        <div class="list-status">
+                            ${isSelectionMode ? `
+                                <input type="checkbox" class="selection-checkbox" 
+                                       ${selectedItems.has(item.id) ? 'checked' : ''} 
+                                       onchange="toggleItemSelection('${item.id}')">
+                            ` : `<span class="badge-mini ${status.class}">${status.icon}</span>`}
+                        </div>
+                        <div class="list-name">${materialName}</div>
+                        <div class="list-id">ID: #${item.id.toString().slice(-4).toUpperCase()}</div>
+                        <div class="list-category">${getTranslation(item.categoryKey)}</div>
+                        <div class="list-qty ${status.class}">
+                            <strong>${formatNumber(item.quantity)}</strong> ${getTranslation(item.unitKey)}
+                        </div>
+                        <div class="list-actions" style="display: flex; align-items: center; gap: 0.5rem;">
+                            <!-- Feature: QR Code -->
+                            <button onclick="showQRModal('${item.id}', '${materialName.replace(/'/g, "\\'")}')" class="btn-qr" title="Show QR Code">
+                                <i class="fas fa-qrcode"></i>
+                            </button>
+                            <button onclick="editMaterial('${item.id}')" class="btn-edit-sm">${getTranslation('edit') || 'Edit'}</button>
+                        </div>
+                    `;
+                    grid.appendChild(row);
+                } else {
+                    // Grid View
+                    const card = document.createElement('div');
+                    card.className = 'product-card' + (isOutOfStock ? ' out-of-stock' : '');
+                    card.innerHTML = `
+                        ${checkboxHtml}
+                        <div class="product-image-box ${isOutOfStock ? 'faded' : ''}">
+                            <img src="${imageUrl}" 
+                                 alt="${materialName}" 
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <i class="fas ${getCategoryIcon(item.categoryKey)} fallback-icon" style="display: none; font-size: 3rem; color: #cbd5e1;"></i>
+                            <span class="badge-float ${status.class}">
+                                <span class="badge-icon">${status.icon}</span>
+                                ${status.label}
+                            </span>
+                        </div>
+                        <div class="product-info">
+                            <div class="product-category">${getTranslation(item.categoryKey)}</div>
+                            <div class="product-name">${materialName}</div>
+                            
+                            <!-- Feature: Analytics Sparkline + ID -->
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">ID: #${item.id.toString().slice(-4).toUpperCase()}</div>
+                            </div>
+                            
+                            <div class="product-qty-row">
+                                <span class="product-qty-value">${formatNumber(item.quantity)}</span>
+                                <span class="product-qty-unit">${getTranslation(item.unitKey)}</span>
+                            </div>
+                            
+                            <div class="product-actions">
+                                <button onclick="showQRModal('${item.id}', '${materialName.replace(/'/g, "\\'")}')" class="btn-qr" style="margin-right: auto;" title="Generate QR">
+                                    <i class="fas fa-qrcode"></i>
+                                </button>
+                                
+                                <button onclick="editMaterial('${item.id}')" class="btn-edit">${getTranslation('edit') || 'EDIT'}</button>
+                                <button onclick="deleteMaterial('${item.id}')" class="btn-delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                }
+            });
+
+            // Fallback Image Handler
+            document.querySelectorAll('img').forEach(img => {
+                img.onerror = function () {
+                    this.style.display = 'none';
+                    this.nextElementSibling.style.display = 'block'; // Show icon
+                    this.parentElement.style.background = '#f1f5f9'; // Ensure light gray bg
+                }
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--text-muted);">No materials found.</div>';
+            }
+        }
+
+        // Modal Logic
+        const modal = document.getElementById('materialModal');
+        const form = document.getElementById('materialForm');
+        const title = document.getElementById('modalTitle');
+
+        function openModal(isEdit = false) {
+            modal.classList.add('open');
+            if (!isEdit) {
+                form.reset();
+                document.getElementById('editId').value = '';
+                title.innerText = 'Add Material';
+            }
+        }
+
+        function closeModal() {
+            modal.classList.remove('open');
+        }
+
+        window.onclick = function (event) {
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        // CRUD Logic
+        window.saveMaterial = function (e) {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const matName = document.getElementById('matName').value;
+            const matCategory = document.getElementById('matCategory').value;
+            const matImage = document.getElementById('matImage').value;
+
+            const newItem = {
+                id: id || 'mat_' + Date.now(),
+                nameKey: id ? (State.inventory.find(i => i.id === id).nameKey || 'custom_' + Date.now()) : 'custom_' + Date.now(),
+                nameRaw: matName,
+                categoryKey: matCategory,
+                // Fix: Prioritize user input -> existing item thumbnail -> fallback
+                thumbnail: matImage || (id ? State.inventory.find(i => i.id === id).thumbnail : '') || materialImages[id] || categoryThumbnails[matCategory] || '',
+                quantity: parseInt(document.getElementById('matQty').value),
+                minStock: parseInt(document.getElementById('matMin').value),
+                unitKey: document.getElementById('matUnit').value
+            };
+
+            if (id) {
+                const index = State.inventory.findIndex(i => i.id === id);
+                if (index !== -1) State.inventory[index] = newItem;
+            } else {
+                State.inventory.push(newItem);
+            }
+
+            localStorage.setItem('app_inventory', JSON.stringify(State.inventory));
+            renderTable();
+            updateSummary();
+            closeModal();
+        }
+
+        window.editMaterial = function (id) {
+            const item = State.inventory.find(i => i.id === id);
+            if (item) {
+                document.getElementById('editId').value = item.id;
+                document.getElementById('matName').value = item.nameRaw || getTranslation(item.nameKey);
+                document.getElementById('matCategory').value = item.categoryKey;
+                document.getElementById('matQty').value = item.quantity;
+                document.getElementById('matMin').value = item.minStock;
+                document.getElementById('matUnit').value = item.unitKey;
+                document.getElementById('matImage').value = item.thumbnail || '';
+
+                title.innerText = 'Edit Material';
+                openModal(true);
+            }
+        }
+
+        window.deleteMaterial = function (id) {
+            if (confirm('Are you sure you want to delete this material?')) {
+                State.inventory = State.inventory.filter(i => i.id !== id);
+                localStorage.setItem('app_inventory', JSON.stringify(State.inventory));
+                renderTable();
+                updateSummary();
+            }
+        }
+    </script>
+
+</html>

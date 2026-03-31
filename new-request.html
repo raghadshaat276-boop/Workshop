@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="new_request">New Request - Workshop Inventory</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Cairo:wght@300;400;600;700&display=swap"
+        rel="stylesheet">
+    <script src="assets/i18n.js"></script>
+    <style>
+        .request-form-container {
+            max-width: 900px;
+            margin: 1rem auto;
+            padding: 2.5rem;
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid #ddd;
+        }
+
+        /* Word Form Specific Styles */
+        .word-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1.5rem;
+            color: #000;
+        }
+
+        .word-table td,
+        .word-table th {
+            border: 1px solid #000;
+            padding: 0.75rem;
+            font-size: 0.95rem;
+            vertical-align: middle;
+        }
+
+        .word-table input,
+        .word-table select,
+        .word-table textarea {
+            width: 100%;
+            border: none;
+            padding: 4px;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+
+        .word-table input:focus,
+        .word-table select:focus {
+            outline: none;
+            background: rgba(0, 35, 102, 0.03);
+        }
+
+        .form-title-red {
+            color: #d90000;
+            text-align: center;
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin: 1.5rem 0;
+            text-decoration: underline;
+        }
+
+        .signature-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 2rem;
+        }
+
+        .signature-table td {
+            border: 1px solid #000;
+            width: 25%;
+            text-align: center;
+            padding: 1rem 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .signature-box {
+            height: 60px;
+        }
+
+        .print-only {
+            display: none;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+
+            .print-only {
+                display: block !important;
+            }
+
+            .app-layout {
+                display: block;
+            }
+
+            .main-content {
+                padding: 0;
+                margin: 0;
+            }
+
+            .request-form-container {
+                box-shadow: none;
+                border: none;
+                margin: 0;
+                padding: 0;
+                width: 100% !important;
+                max-width: none !important;
+            }
+
+            .app-layout {
+                margin: 0;
+                padding: 0;
+            }
+
+            .sidebar {
+                display: none;
+            }
+
+            .top-header {
+                display: none;
+            }
+
+            header {
+                display: none;
+            }
+
+            .word-table td,
+            .word-table th {
+                border: 1.5px solid #000 !important;
+            }
+        }
+
+        @media screen {
+            .print-header {
+                display: none !important;
+            }
+        }
+
+        /* Success Overlay Fix */
+        .success-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .success-overlay.show {
+            display: flex;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside class="sidebar no-print" id="sidebar"></aside>
+
+        <main class="main-content">
+            <div id="top-header" class="no-print"></div>
+
+            <div class="prof-header">
+                <img src="assets/school_logo.png" alt="School Logo" class="prof-logo">
+                <hr class="prof-divider">
+            </div>
+
+            <header class="no-print" style="margin-bottom: 2rem;">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                    <button type="button" onclick="window.history.back()" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <div style="text-align: center; flex: 1;">
+                        <h1 data-i18n="purchase_request">Purchase Request</h1>
+                        <p style="color: var(--text-muted)" data-i18n="word_form_desc">Word Form Style Reproduction</p>
+                    </div>
+                    <button type="button" onclick="printRequest()" class="btn"
+                        style="background-color: var(--primary); color: white;">
+                        <i class="fas fa-print"></i> <span style="margin-left: 8px;">Print Form</span>
+                    </button>
+                </div>
+            </header>
+
+            <div class="only-print">
+                <div class="form-title-red" style="margin-top: 0;" data-i18n="purchase_request">Purchase Request</div>
+            </div>
+
+            <div style="max-width: 950px; margin: 0 auto;">
+                <div class="request-form-container">
+                    <form id="publicRequestForm" onsubmit="handleRequestSubmit(event)">
+
+                        <!-- Applicant Details Table -->
+                        <table class="word-table">
+                            <tr>
+                                <th style="width: 20%; background: #f9f9f9;" data-i18n="applicant_name">Applicant Name
+                                </th>
+                                <td style="width: 30%;"><input type="text" id="reqName" required></td>
+                                <th style="width: 20%; background: #f9f9f9;" data-i18n="dept_class">Dept / Class</th>
+                                <td style="width: 30%;"><input type="text" id="reqDept" required></td>
+                            </tr>
+                            <tr>
+                                <th style="background: #f9f9f9;" data-i18n="date_needed">Date Needed</th>
+                                <td><input type="date" id="reqDate" required></td>
+                                <th style="background: #f9f9f9;" data-i18n="new_request">Order Type</th>
+                                <td>
+                                    <select id="reqType">
+                                        <option value="normal" selected data-i18n="type_normal">Normal</option>
+                                        <option value="urgent" data-i18n="type_urgent">Urgent</option>
+                                        <option value="planned" data-i18n="type_planned">Planned activity</option>
+                                    </select>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Materials Table -->
+                        <div style="overflow-x: auto;">
+                            <table class="word-table" id="materialsTable">
+                                <thead>
+                                    <tr style="background: #f5f5f5; text-align: center;">
+                                        <th style="width: 40px;" data-i18n="serial_no">S.No</th>
+                                        <th data-i18n="item">Item</th>
+                                        <th style="width: 80px;" data-i18n="quantity">Quantity</th>
+                                        <th data-i18n="purpose_of_request">Purpose</th>
+                                        <th style="width: 120px;" data-i18n="usage_duration">Usage Duration</th>
+                                        <th data-i18n="price_offers">Price Offers</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="materialsTableBody">
+                                    <!-- Dynamic Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Buttons (No Print) -->
+                        <div class="no-print" style="display: flex; gap: 1rem; margin-top: 1rem;">
+                            <button type="button" onclick="addMaterialRow()" class="btn btn-secondary"
+                                style="flex: 1; border: 2px dashed var(--primary); color: var(--primary);">
+                                <i class="fas fa-plus"></i> <span data-i18n="add_material">Add Material</span>
+                            </button>
+                            <button type="button" onclick="deleteLastMaterialRow()" class="btn btn-danger"
+                                style="flex: 1;">
+                                <i class="fas fa-trash-alt"></i> <span data-i18n="delete_material">Delete Row</span>
+                            </button>
+                        </div>
+
+                        <!-- Formal Signature Section -->
+                        <table class="signature-table">
+                            <tr>
+                                <td>
+                                    <div style="font-weight: bold;" data-i18n="signature_accounts">Accounts</div>
+                                    <div data-i18n="name_doa">(Ms. Doa)</div>
+                                    <div class="signature-box"></div>
+                                </td>
+                                <td>
+                                    <div style="font-weight: bold;" data-i18n="signature_accountant">Accountant</div>
+                                    <div data-i18n="name_ahmed">(Mr. Ahmed Taha)</div>
+                                    <div class="signature-box"></div>
+                                </td>
+                                <td>
+                                    <div style="font-weight: bold;" data-i18n="signature_finance_manager">Finance
+                                        Manager</div>
+                                    <div data-i18n="name_abdulnaser">(Mr. Abdulnaser)</div>
+                                    <div class="signature-box"></div>
+                                </td>
+                                <td>
+                                    <div style="font-weight: bold;" data-i18n="signature_general_manager">General
+                                        Manager</div>
+                                    <div data-i18n="name_nouf">(Ms. Nouf bin Koiban)</div>
+                                    <div class="signature-box"></div>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Form Meta/Purpose (Optional text area if needed, otherwise signatures are enough) -->
+                        <div class="no-print" style="margin-top: 2rem;">
+                            <label class="form-label" data-i18n="purpose_of_request">Notes / Extra Info</label>
+                            <textarea id="reqPurpose" class="input" style="height: 60px; resize: none;"></textarea>
+                        </div>
+
+                        <div class="no-print" style="margin-top: 2rem;">
+                            <button type="submit" class="btn" style="width: 100%; padding: 1.2rem; font-size: 1.1rem;"
+                                data-i18n="send_request">Submit Electronic Form</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Success Feedback -->
+    <div id="successOverlay" class="success-overlay">
+        <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="3"
+            style="margin-bottom: 1.5rem;">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <h2 data-i18n="request_success">Request submitted successfully!</h2>
+        <button class="btn" onclick="location.reload()" style="margin-top: 2rem;" data-i18n="main_page">Main
+            Page</button>
+    </div>
+
+    <script src="assets/app.js"></script>
+    <script>
+        let materialRowCount = 0;
+
+        function printRequest() {
+            window.print();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSidebar('new_request');
+            renderTopHeader();
+
+            if (!localStorage.getItem('user')) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Set default date to today
+            document.getElementById('reqDate').valueAsDate = new Date();
+
+            // Add initial rows (as per Word form with 14 rows, maybe start with 5 for space)
+            for (let i = 0; i < 5; i++) {
+                addMaterialRow();
+            }
+        });
+
+        function addMaterialRow() {
+            materialRowCount++;
+            const tbody = document.getElementById('materialsTableBody');
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td style="text-align: center;">${materialRowCount}</td>
+                <td><input type="text" class="mat-item" required></td>
+                <td><input type="number" class="mat-qty" min="1" required style="text-align: center;"></td>
+                <td><input type="text" class="mat-purpose"></td>
+                <td><input type="text" class="mat-duration"></td>
+                <td><input type="text" class="mat-price"></td>
+            `;
+            tbody.appendChild(row);
+        }
+
+        function deleteLastMaterialRow() {
+            const tbody = document.getElementById('materialsTableBody');
+            if (tbody.children.length > 0) {
+                tbody.lastElementChild.remove();
+                materialRowCount = tbody.children.length;
+            }
+        }
+
+        function handleRequestSubmit(e) {
+            e.preventDefault();
+
+            const materials = [];
+            const rows = document.querySelectorAll('#materialsTableBody tr');
+
+            rows.forEach(row => {
+                const item = row.querySelector('.mat-item').value.trim();
+                const qty = row.querySelector('.mat-qty').value;
+                const purpose = row.querySelector('.mat-purpose').value.trim();
+                const duration = row.querySelector('.mat-duration').value.trim();
+                const price = row.querySelector('.mat-price').value.trim();
+
+                if (item && qty) {
+                    materials.push({
+                        name: item,
+                        qty: parseInt(qty),
+                        purpose: purpose || 'N/A',
+                        duration: duration || 'N/A',
+                        price: price || 'N/A'
+                    });
+                }
+            });
+
+            if (materials.length === 0) {
+                alert(getTranslation('at_least_one_material'));
+                return;
+            }
+
+            const formData = {
+                applicant: document.getElementById('reqName').value,
+                dept: document.getElementById('reqDept').value,
+                date: document.getElementById('reqDate').value,
+                type: document.getElementById('reqType').value,
+                materials: materials,
+                overallPurpose: document.getElementById('reqPurpose').value,
+                formType: 'WordReplication'
+            };
+
+            // Logic to save (using existing app.js functions)
+            // Note: submitRequest is usually in app.js
+            if (typeof submitRequest === 'function') {
+                submitRequest(formData);
+                document.getElementById('successOverlay').classList.add('show');
+            } else {
+                console.log('Submit function not found, showing data:', formData);
+                document.getElementById('successOverlay').classList.add('show');
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="app_title">Workshop Management</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Cairo:wght@300;400;600;700&display=swap"
+        rel="stylesheet">
+    <script src="assets/i18n.js"></script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="landing-page">
+    <!-- Landing Header -->
+    <header class="landing-header">
+        <div class="landing-logo">
+            <img src="assets/school_logo.png" alt="Logo" style="height: 50px; width: auto;">
+        </div>
+
+        <div style="display: flex; gap: 1rem; align-items: center;">
+            <!-- Language Switcher -->
+            <div
+                style="display: flex; gap: 0.5rem; background: var(--border); padding: 4px; border-radius: 99px; margin-right: 1rem;">
+                <button onclick="setLanguage('en')" id="lang-en"
+                    style="border:none; padding: 4px 10px; border-radius: 99px; cursor:pointer; font-size: 0.7rem;">EN</button>
+                <button onclick="setLanguage('ar')" id="lang-ar"
+                    style="border:none; padding: 4px 10px; border-radius: 99px; cursor:pointer; font-size: 0.7rem;">AR</button>
+            </div>
+            <button onclick="toggleLogin(true)" class="btn" style="padding: 0.6rem 1.25rem; font-size: 0.875rem;"
+                data-i18n="login_access">Administrative Login</button>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="hero-bg"></div>
+        <div class="hero-content">
+            <h1 class="hero-tagline" data-i18n="hero_tagline">Empowering Creativity, One Material at a Time.</h1>
+            <p class="hero-sub" data-i18n="hero_subtagline">The central hub for managing and requesting school workshop
+                resources.</p>
+            <button onclick="document.getElementById('about').scrollIntoView({behavior:'smooth'})" class="btn"
+                style="padding: 1rem 2.5rem; font-size: 1.1rem; background: #fff; color: var(--primary);"
+                data-i18n="get_started_btn">Get Started</button>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="info-section" id="about">
+        <div style="max-width: 800px; margin: 0 auto; text-align: center;">
+            <h2 style="font-size: 2.5rem; margin-bottom: 2rem;" data-i18n="about_workshop_title">About Our Workshop</h2>
+            <p style="font-size: 1.25rem; color: var(--text-muted); line-height: 1.8;" data-i18n="about_workshop_desc">
+                The Educational Workshop is a dedicated space where imagination meets hands-on learning. We provide a
+                vast array of materials from basic stationery to specialized craft tools, ensuring that every project
+                has the resources it needs to succeed.</p>
+        </div>
+    </section>
+
+    <!-- Benefits Section -->
+    <section class="info-section" style="background: white;">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <h2 style="text-align: center; font-size: 2.5rem;" data-i18n="who_needs_it_title">Who Benefits Most?</h2>
+            <div class="section-grid">
+                <div class="benefit-card">
+                    <div style="font-size: 3rem; margin-bottom: 1.5rem;">👩‍🏫</div>
+                    <h3 data-i18n="for_teachers_title">For Teachers</h3>
+                    <p data-i18n="for_teachers_desc">Easily plan your lessons and secure the materials you need in
+                        advance. Track your classroom's resource consumption and request specialized tools with ease.
+                    </p>
+                </div>
+                <div class="benefit-card">
+                    <div style="font-size: 3rem; margin-bottom: 1.5rem;">🧑‍🎓</div>
+                    <h3 data-i18n="for_students_title">For Students</h3>
+                    <p data-i18n="for_students_desc">Unlock your creative potential. Access the materials required for
+                        your art projects, science experiments, and technical workshops through a streamlined request
+                        process.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="landing-footer">
+        <div class="footer-line"></div>
+        <div class="social-links">
+            <a href="https://www.instagram.com/danataluloom" target="_blank" class="social-icon" title="Instagram"><i
+                    class="fab fa-instagram"></i></a>
+            <a href="https://www.tiktok.com/@danataluloom" target="_blank" class="social-icon" title="TikTok"><i
+                    class="fab fa-tiktok"></i></a>
+            <a href="https://linkedin.com/company/danataluloom" target="_blank" class="social-icon" title="LinkedIn"><i
+                    class="fab fa-linkedin-in"></i></a>
+            <a href="https://twitter.com/danataluloom" target="_blank" class="social-icon" title="Twitter"><i
+                    class="fab fa-x-twitter"></i></a>
+            <a href="https://www.snapchat.com/add/danataluloom" target="_blank" class="social-icon" title="Snapchat"><i
+                    class="fab fa-snapchat"></i></a>
+            <a href="https://danataluloom.com/" target="_blank" class="social-icon" title="Website"><i
+                    class="fas fa-globe"></i></a>
+        </div>
+        <p style="color: rgba(255,255,255,0.4); margin-top: 2rem; font-size: 0.8rem;">&copy; 2026 Danat Al Uloom
+            Schools. All rights reserved.</p>
+    </footer>
+
+    <!-- Login Overlay -->
+    <div class="login-overlay" id="login-overlay" onclick="if(event.target === this) toggleLogin(false)">
+        <div class="login-card" style="margin-top: 0; box-shadow: var(--shadow-lg);">
+            <div style="margin-bottom: 2rem;">
+                <img src="assets/school_logo.png" alt="Logo" style="height: 100px; width: auto; margin-bottom: 1.5rem;">
+                <h2 data-i18n="login_title">Workshop Management</h2>
+                <p data-i18n="login_subtitle">Nurturing innovation through organized resources.</p>
+            </div>
+
+            <form onsubmit="login(event)">
+                <div class="form-group">
+                    <label class="form-label" data-i18n="email_label">Email Address</label>
+                    <input type="email" id="email" class="input" placeholder="admin@school.edu" required
+                        value="admin@school.edu">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" data-i18n="password_label">Password</label>
+                    <input type="password" id="password" class="input" placeholder="••••••••" required value="password">
+                </div>
+                <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;"
+                    data-i18n="login_btn">Login</button>
+                <button type="button" onclick="toggleLogin(false)" class="btn btn-secondary"
+                    style="width: 100%; margin-top: 1rem; padding: 0.75rem;" data-i18n="cancel">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="assets/app.js"></script>
+    <script>
+        function toggleLogin(show) {
+            const overlay = document.getElementById('login-overlay');
+            if (show) overlay.classList.add('active');
+            else overlay.classList.remove('active');
+        }
+
+        // Update active language UI
+        document.addEventListener('DOMContentLoaded', () => {
+            const lang = localStorage.getItem('app_lang') || 'en';
+            document.getElementById('lang-en').style.background = lang === 'en' ? 'var(--primary)' : 'transparent';
+            document.getElementById('lang-en').style.color = lang === 'en' ? 'white' : 'var(--text-main)';
+            document.getElementById('lang-ar').style.background = lang === 'ar' ? 'var(--primary)' : 'transparent';
+            document.getElementById('lang-ar').style.color = lang === 'ar' ? 'white' : 'var(--text-main)';
+
+            if (lang === 'ar') document.documentElement.dir = 'rtl';
+            else document.documentElement.dir = 'ltr';
+
+            checkAuth();
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="reports">Reports - Workshop Inventory</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Cairo:wght@300;400;600;700&display=swap"
+        rel="stylesheet">
+    <script src="assets/i18n.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Print Stylesheet -->
+    <style media="print">
+        @page {
+            margin: 1cm;
+        }
+
+        .sidebar,
+        .btn,
+        #top-header,
+        .no-print {
+            display: none !important;
+        }
+
+        .main-content {
+            margin: 0;
+            padding: 0;
+        }
+
+        .report-summary {
+            box-shadow: none !important;
+            border: 1px solid #000 !important;
+        }
+
+        .inventory-table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+        }
+
+        .inventory-table th,
+        .inventory-table td {
+            border: 1px solid #000 !important;
+            padding: 8px !important;
+        }
+    </style>
+
+    <style>
+        .report-summary {
+            background: white;
+            padding: 2rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .total-count-display {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary);
+            line-height: 1;
+        }
+
+        .inventory-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .inventory-table th {
+            background: var(--primary);
+            color: white;
+            padding: 1rem;
+            text-align: start;
+            font-weight: 600;
+        }
+
+        .inventory-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-main);
+        }
+
+        .inventory-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .inventory-table tr:nth-child(even) {
+            background: #f8fafc;
+        }
+
+        .category-tag {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            background: #e2e8f0;
+            border-radius: 99px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside class="sidebar no-print" id="sidebar"></aside>
+
+        <main class="main-content">
+            <div id="top-header" class="no-print"></div>
+
+            <div class="prof-header">
+                <img src="assets/school_logo.png" alt="School Logo" class="prof-logo">
+                <hr class="prof-divider">
+            </div>
+
+            <header class="no-print" style="margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h1 data-i18n="reports">Stock Report</h1>
+                        <p style="color: var(--text-muted)">Complete material listing and quantities</p>
+                    </div>
+                    <button class="btn" onclick="printReport()" style="background-color: var(--primary); color: white;">
+                        <i class="fas fa-print"></i> <span style="margin-left: 8px;">Print Inventory</span>
+                    </button>
+                </div>
+            </header>
+
+            <div style="text-align: center; margin-top: 0;" class="only-print">
+                <h1 style="color: var(--primary); font-size: 1.8rem; margin: 0;" data-i18n="materials">Materials
+                    Inventory Report</h1>
+                <p style="margin: 5px 0 1.5rem 0; color: var(--text-muted); font-size: 0.9rem;">Date: <span
+                        id="print-date"></span></p>
+            </div>
+
+            <!-- Final Summary Count -->
+            <div class="report-summary">
+                <span
+                    style="font-size: 0.9rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px;"
+                    data-i18n="total_materials">Total Unique Materials</span>
+                <div class="total-count-display" id="inventory-total-count">0</div>
+                <p style="margin-top: 0.5rem; color: var(--text-muted);">Registered items in database</p>
+            </div>
+
+            <!-- Full Inventory List -->
+            <div style="margin-bottom: 3rem;">
+                <table class="inventory-table" id="inventory-full-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 60px; text-align: center;">#</th>
+                            <th data-i18n="item">Item</th>
+                            <th data-i18n="classification">Category</th>
+                            <th style="width: 150px; text-align: center;" data-i18n="quantity">Quantity</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-tbody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSidebar('reports');
+            renderTopHeader();
+
+            if (!localStorage.getItem('user')) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            renderSimplifiedReport();
+        });
+
+        function renderSimplifiedReport() {
+            const tbody = document.getElementById('inventory-tbody');
+            const totalDisplay = document.getElementById('inventory-total-count');
+
+            // Clear existing rows
+            tbody.innerHTML = '';
+
+            // Sort inventory alphabetically
+            const sortedInventory = [...State.inventory].sort((a, b) => {
+                const nameA = (itemRawName(a)).toLowerCase();
+                const nameB = (itemRawName(b)).toLowerCase();
+                return nameA.localeCompare(nameB);
+            });
+
+            totalDisplay.innerText = formatNumber(sortedInventory.length);
+
+            sortedInventory.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td style="text-align: center; color: var(--text-muted); font-weight: 500;">${index + 1}</td>
+                    <td style="font-weight: 700;">${itemRawName(item)}</td>
+                    <td><span class="category-tag">${getTranslation(item.categoryKey)}</span></td>
+                    <td style="text-align: center; font-weight: 700; color: ${item.quantity <= item.minStock ? 'var(--danger)' : 'var(--primary)'};">
+                        ${formatNumber(item.quantity)} <span style="font-size: 0.8rem; font-weight: 400; color: var(--text-muted);">${getTranslation(item.unitKey)}</span>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            if (sortedInventory.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; padding: 3rem; color: var(--text-muted);">${getTranslation('no_materials')}</td></tr>`;
+            }
+        }
+
+        function itemRawName(item) {
+            return item.nameRaw || getTranslation(item.nameKey) || 'Unnamed';
+        }
+
+        function printReport() {
+            const printDate = document.getElementById('print-date');
+            if (printDate) {
+                printDate.innerText = new Date().toLocaleDateString(State.lang === 'ar' ? 'ar-SA' : 'en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+            }
+            window.print();
+        }
+    </script>
+</body>
+
+</html>

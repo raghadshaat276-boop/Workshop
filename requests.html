@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="requests">Requests - Workshop Inventory</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Cairo:wght@300;400;600;700&display=swap"
+        rel="stylesheet">
+    <script src="assets/i18n.js"></script>
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <main class="main-content">
+            <div id="top-header"></div>
+
+            <div class="prof-header">
+                <img src="assets/school_logo.png" alt="School Logo" class="prof-logo">
+                <hr class="prof-divider">
+            </div>
+            <header style="margin-bottom: 2rem;">
+                <h1 data-i18n="req_header">Procurement Requests</h1>
+                <p style="color: var(--text-muted)" data-i18n="req_subheader">Automated fulfillment pipeline for school
+                    workshop</p>
+            </header>
+
+            <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 2rem;">
+                <div class="card" style="border-left: 4px solid var(--accent);">
+                    <h3 style="font-size: 0.875rem; color: var(--text-muted); text-transform: uppercase;"
+                        data-i18n="active_requests">Active
+                        Requests</h3>
+                    <div style="font-size: 2rem; font-weight: 600; margin-top: 0.5rem; color: var(--accent);"
+                        id="req-active-count">-</div>
+                </div>
+                <div class="card">
+                    <h3 style="font-size: 0.875rem; color: var(--text-muted); text-transform: uppercase;"
+                        data-i18n="last_update">Last Update
+                    </h3>
+                    <div style="font-size: 1rem; font-weight: 600; margin-top: 1rem; color: var(--text-main);"
+                        id="req-last-date">Today</div>
+                </div>
+            </div>
+
+            <div class="schedule-container">
+                <table class="schedule-table" id="requests-table">
+                    <thead class="schedule-header">
+                        <tr>
+                            <th class="schedule-cell" data-i18n="request_id">Request ID</th>
+                            <th class="schedule-cell" data-i18n="logistical_details">Logistical Details</th>
+                            <th class="schedule-cell" data-i18n="requirements">Requirements</th>
+                            <th class="schedule-cell" style="text-align: center;" data-i18n="status">Status</th>
+                            <th class="schedule-cell" data-i18n="actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSidebar('requests');
+            renderTopHeader();
+
+            // Redirect if not logged in
+            if (!localStorage.getItem('user')) {
+                window.location.href = 'index.html';
+                return;
+            }
+            renderRequestsTable();
+        });
+
+        // Request Pipeline Logic
+        const PIPELINE_STEPS = ['new', 'pending', 'delivered', 'not_delivered', 'declined'];
+
+        function getStepIndex(status) {
+            return PIPELINE_STEPS.indexOf(status) === -1 ? 0 : PIPELINE_STEPS.indexOf(status);
+        }
+
+        function renderRequestsTable() {
+            const tbody = document.querySelector('#requests-table tbody');
+            tbody.innerHTML = '';
+
+            // Get electronic requests from State with their original index to avoid collisions
+            const allRequests = State.requests.map((req, index) => ({
+                ...req,
+                originalIndex: index,
+                displayId: `REQ-${req.id.toString().slice(-4)}`,
+                date: new Date(req.date).toLocaleDateString(State.lang === 'ar' ? 'ar-EG' : 'en-US')
+            })).sort((a, b) => b.id - a.id); // Newest first
+
+            document.getElementById('req-active-count').innerText = formatNumber(allRequests.filter(r => r.status !== 'delivered' && r.status !== 'declined').length);
+            document.getElementById('req-last-date').innerText = new Date().toLocaleDateString(State.lang === 'ar' ? 'ar-EG' : 'en-US');
+
+            allRequests.forEach(req => {
+                const tr = document.createElement('tr');
+                tr.className = 'schedule-row';
+
+                // Status badge
+                let statusBadge = '';
+                let statusColor = '';
+                const currentStatus = (req.status || '').toLowerCase();
+
+                if (currentStatus === 'new') {
+                    // Start blank
+                    statusBadge = '';
+                    statusColor = 'transparent';
+                } else if (currentStatus === 'pending') {
+                    statusBadge = getTranslation('status_pending');
+                    statusColor = '#f59e0b'; // Yellow
+                } else if (currentStatus === 'delivered') {
+                    statusBadge = getTranslation('status_delivered');
+                    statusColor = '#10b981'; // Green
+                } else if (currentStatus === 'not_delivered') {
+                    statusBadge = getTranslation('status_not_delivered');
+                    statusColor = '#6366f1'; // Indigo/Blue
+                } else if (currentStatus === 'declined') {
+                    statusBadge = getTranslation('status_declined');
+                    statusColor = '#ef4444'; // Red
+                }
+
+                // Actions HTML based on status
+                let actionHtml = '';
+                if (currentStatus === 'new') {
+                    actionHtml = `
+                        <div style="display: flex; gap: 0.5rem; flex-direction: column;">
+                            <button onclick="updateStatus('${req.id}', 'pending', ${req.originalIndex})" class="btn" style="background:var(--success); color:white; padding: 0.5rem; font-size: 0.85rem;">
+                                <i class="fas fa-check"></i> ${getTranslation('approve')}
+                            </button>
+                            <button onclick="updateStatus('${req.id}', 'declined', ${req.originalIndex})" class="btn" style="background:var(--danger); color:white; padding: 0.5rem; font-size: 0.85rem;">
+                                <i class="fas fa-times"></i> ${getTranslation('decline')}
+                            </button>
+                        </div>
+                    `;
+                } else if (currentStatus === 'pending') {
+                    actionHtml = `
+                        <div style="display: flex; gap: 0.5rem; flex-direction: column;">
+                            <button onclick="updateStatus('${req.id}', 'delivered', ${req.originalIndex})" class="btn" style="background:var(--primary); color:white; padding: 0.5rem; font-size: 0.85rem;">
+                                <i class="fas fa-box"></i> ${getTranslation('deliver')}
+                            </button>
+                            <button onclick="updateStatus('${req.id}', 'not_delivered', ${req.originalIndex})" class="btn" style="background:var(--accent); color:white; padding: 0.5rem; font-size: 0.85rem;">
+                                <i class="fas fa-times"></i> ${getTranslation('not_delivered')}
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    actionHtml = `
+                        <div style="display: flex; flex-direction: column; gap: 4px; text-align: center;">
+                            <span style="color:${statusColor}; font-weight:bold; font-size: 0.85rem;"><i class="fas fa-check-circle"></i> ${statusBadge}</span>
+                            ${req.declineReason ? `<div style="font-size: 0.75rem; color: var(--text-muted); italic">"${req.declineReason}"</div>` : ''}
+                        </div>
+                    `;
+                }
+
+                // Material details rendering
+                let materialsHtml = '';
+                if (req.materials && req.materials.length > 0) {
+                    materialsHtml = req.materials.map(m => `
+                        <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #eee;">
+                            <span>${m.name}</span>
+                            <span style="font-weight: 600; color: var(--accent);">${m.qty} ${m.unit || ''}</span>
+                        </div>
+                    `).join('');
+                } else {
+                    // Fallback for old single-item requests
+                    materialsHtml = `
+                        <div style="font-weight: 700; color: var(--text-main); font-size: 1.1rem;">${req.item}</div>
+                        <div style="margin-top: 4px; font-weight: 600; color: var(--accent);">${req.qty} ${req.unit || 'units'}</div>
+                    `;
+                }
+
+                tr.innerHTML = `
+                    <td class="schedule-cell" style="vertical-align: top;">
+                        <div class="time-badge" style="background: var(--primary); color: white;">#${req.displayId}</div>
+                        <div style="margin-top: 8px; font-weight: 500;">${req.date}</div>
+                    </td>
+                    <td class="schedule-cell" style="vertical-align: top;">
+                        <div style="margin-bottom: 8px;">${materialsHtml}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">${req.applicant} (${req.dept})</div>
+                        ${req.purpose ? `<div style="margin-top: 4px; font-size: 0.85rem; color: var(--text-muted);"><i class="fas fa-info-circle"></i> ${req.purpose}</div>` : ''}
+                    </td>
+                    <td class="schedule-cell" style="vertical-align: top;">
+                        ${req.neededBy ? `<div style="font-size: 0.85rem; margin-bottom: 4px;"><strong>${getTranslation('needed_by')}:</strong> ${req.neededBy}</div>` : ''}
+                        ${req.requestType ? `<div style="font-size: 0.85rem;"><strong>${getTranslation('type')}:</strong> ${req.requestType}</div>` : ''}
+                    </td>
+                    <td class="schedule-cell" style="vertical-align: top; text-align: center;">
+                        ${statusBadge ? `
+                            <span class="badge" style="background: ${statusColor}; color: white; padding: 0.5rem 1rem; border-radius: 20px; font-weight: 600;">
+                                ${statusBadge}
+                            </span>
+                        ` : '<span style="color: #ccc; font-style: italic">---</span>'}
+                    </td>
+                    <td class="schedule-cell" style="vertical-align: top;">
+                        ${actionHtml}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if (allRequests.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 2rem; color: var(--text-muted)">${getTranslation('no_requests')}</td></tr>`;
+            }
+        }
+
+        // Update Request Status
+        window.updateStatus = function (id, newStatus, indexFallback) {
+            let idx = -1;
+
+            // Try index first (fast and specific to the row clicked)
+            if (typeof indexFallback === 'number' && State.requests[indexFallback] && State.requests[indexFallback].id == id) {
+                idx = indexFallback;
+            } else {
+                // Fallback to searching by ID
+                const numericId = parseInt(id);
+                idx = State.requests.findIndex(r => r.id === numericId || r.id == id);
+            }
+
+            if (idx !== -1) {
+                if (newStatus === 'declined') {
+                    const reason = prompt('Please enter the reason for declining this request:');
+                    if (reason === null) return; // Cancelled
+                    State.requests[idx].declineReason = reason || 'No reason provided';
+                }
+
+                State.requests[idx].status = newStatus.toLowerCase();
+                // Sync legacy field
+                State.requests[idx].approved = (newStatus === 'pending' || newStatus === 'delivered');
+
+                localStorage.setItem('app_requests', JSON.stringify(State.requests));
+                renderRequestsTable();
+            }
+        }
+    </script>
+</body>
+
+</html>
